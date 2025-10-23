@@ -131,20 +131,39 @@ export default function GamePage() {
   const [messages, setMessages] = useState<Message[]>([]);
 
   const isTutorial = searchParams.get('tutorial') === 'true';
+  const isJoining = searchParams.get('joining') === 'true';
 
   useEffect(() => {
     const dealtHands = dealCards(4);
     setHands(dealtHands);
-    setPlayers(mockPlayers.map((p, i) => ({ ...p, cardCount: dealtHands[i].length })));
+    
+    let currentPlayers = mockPlayers;
+    if (isJoining) {
+        // Logic to add the current user to an existing game
+        // This is simplified. In a real app, you'd fetch game state from a server.
+        const playerExists = mockPlayers.find(p => p.isCurrentUser);
+        if (!playerExists) {
+           // For simplicity, let's just use the mock players including the current user
+        }
+    }
+    
+    setPlayers(currentPlayers.map((p, i) => ({ ...p, cardCount: dealtHands[i].length })));
     setMessages([{ id: '1', name: 'System', text: `Game ${params.id} started. It's PlayerOne's turn.` }]);
+    
     if (isTutorial) {
       toast({
         title: "Tutorial Mode",
         description: "Welcome to the interactive tutorial! Follow the prompts to learn how to play.",
         duration: 5000,
       });
+    } else if (isJoining) {
+        toast({
+            title: "Joined Game",
+            description: `Successfully joined game ${params.id}.`,
+            duration: 5000,
+        });
     }
-  }, [params.id, isTutorial, toast]);
+  }, [params.id, isTutorial, isJoining, toast]);
 
   const currentUserHand = useMemo(() => hands[0] || [], [hands]);
   const currentPlayer = useMemo(() => players[currentPlayerIndex], [players, currentPlayerIndex]);

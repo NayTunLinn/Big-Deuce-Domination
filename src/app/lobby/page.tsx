@@ -70,7 +70,7 @@ export default function LobbyPage() {
   const [games, setGames] = useState<Game[]>(initialMockGames);
 
   const handleJoinGame = (gameId: string) => {
-    router.push(`/game/${gameId}`);
+    router.push(`/game/${gameId}?joining=true`);
   };
 
   const handleCreateGame = (name: string) => {
@@ -87,6 +87,7 @@ export default function LobbyPage() {
       title: 'Game Created!',
       description: `Your game "${name}" is now available in the lobby.`,
     });
+    router.push(`/game/${newGame.id}`);
   };
 
   return (
