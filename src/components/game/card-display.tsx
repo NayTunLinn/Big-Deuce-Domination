@@ -64,6 +64,7 @@ export function CardDisplay({
   return (
     <motion.div
       layout
+      whileHover={{ y: -10 }}
       animate={{ 
         y: isSelected ? -25 : 0,
         scale: isSelected ? 1.05 : 1,
@@ -71,7 +72,7 @@ export function CardDisplay({
       transition={{ type: 'spring', stiffness: 400, damping: 25 }}
       onClick={handleCardClick}
       className={cn(
-        'w-20 h-28 bg-card rounded-lg shadow-lg border border-border cursor-pointer relative font-headline select-none transition-all duration-200 hover:shadow-accent/50 hover:-translate-y-2',
+        'w-20 h-28 bg-card rounded-lg shadow-lg border border-border cursor-pointer relative font-headline select-none',
         isSelected && 'shadow-accent/80 ring-2 ring-accent',
         className
       )}
