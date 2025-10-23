@@ -1,19 +1,92 @@
 'use client';
 
+import { useState } from 'react';
 import AppHeader from '@/components/layout/header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { mockGames, mockPlayers } from '@/lib/game-logic';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { mockGames as initialMockGames, mockPlayers } from '@/lib/game-logic';
 import { Game } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useRouter } from 'next/navigation';
 import { PlusCircle, Users } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+
+function CreateGameDialog({ onCreateGame }: { onCreateGame: (name: string) => void }) {
+  const [gameName, setGameName] = useState('');
+  const [isOpen, setIsOpen] = useState(false);
+
+  const handleCreate = () => {
+    if (gameName.trim()) {
+      onCreateGame(gameName.trim());
+      setGameName('');
+      setIsOpen(false);
+    }
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+      <DialogTrigger asChild>
+        <Button>
+          <PlusCircle className="mr-2 h-4 w-4" />
+          Create Game
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-[425px]">
+        <DialogHeader>
+          <DialogTitle>Create New Game</DialogTitle>
+          <DialogDescription>
+            Give your game a name and invite others to play.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-4 py-4">
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="name" className="text-right">
+              Game Name
+            </Label>
+            <Input
+              id="name"
+              value={gameName}
+              onChange={(e) => setGameName(e.target.value)}
+              className="col-span-3"
+              placeholder="e.g., Weekend Warriors"
+            />
+          </div>
+        </div>
+        <DialogFooter>
+          <Button onClick={handleCreate}>Create Game</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 
 export default function LobbyPage() {
   const router = useRouter();
+  const { toast } = useToast();
+  const [games, setGames] = useState<Game[]>(initialMockGames);
 
   const handleJoinGame = (gameId: string) => {
     router.push(`/game/${gameId}`);
+  };
+
+  const handleCreateGame = (name: string) => {
+    const newGame: Game = {
+      id: `g${games.length + 1}`,
+      name: name,
+      players: [mockPlayers[0]],
+      playerCount: 1,
+      maxPlayers: 4,
+      status: 'waiting',
+    };
+    setGames(prevGames => [newGame, ...prevGames]);
+    toast({
+      title: 'Game Created!',
+      description: `Your game "${name}" is now available in the lobby.`,
+    });
   };
 
   return (
@@ -23,14 +96,11 @@ export default function LobbyPage() {
         <div className="container mx-auto py-8">
           <div className="flex justify-between items-center mb-6">
             <h1 className="text-3xl font-headline font-bold">Game Lobby</h1>
-            <Button>
-              <PlusCircle className="mr-2 h-4 w-4" />
-              Create Game
-            </Button>
+            <CreateGameDialog onCreateGame={handleCreateGame} />
           </div>
           
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {mockGames.map((game: Game) => (
+            {games.map((game: Game) => (
               <Card key={game.id} className="flex flex-col">
                 <CardHeader>
                   <CardTitle>{game.name}</CardTitle>
@@ -47,7 +117,7 @@ export default function LobbyPage() {
                     </span>
                   </div>
                   <div className="flex -space-x-2 overflow-hidden">
-                    {mockPlayers.slice(0, game.playerCount).map((player, index) => (
+                    {game.players.map((player, index) => (
                       <Avatar key={index} className="inline-block h-8 w-8 rounded-full ring-2 ring-background">
                         <AvatarImage src={player.avatarUrl} />
                         <AvatarFallback>{player.name.charAt(0)}</AvatarFallback>
