@@ -1,3 +1,4 @@
+
 'use client';
 
 import { cn } from '@/lib/utils';
@@ -63,11 +64,14 @@ export function CardDisplay({
   return (
     <motion.div
       layout
-      animate={{ y: isSelected ? -20 : 0 }}
-      transition={{ type: 'spring', stiffness: 300, damping: 20 }}
+      animate={{ 
+        y: isSelected ? -25 : 0,
+        scale: isSelected ? 1.05 : 1,
+      }}
+      transition={{ type: 'spring', stiffness: 400, damping: 25 }}
       onClick={handleCardClick}
       className={cn(
-        'w-20 h-28 bg-card rounded-lg shadow-lg border border-border cursor-pointer relative font-headline select-none transition-all duration-200 hover:shadow-accent/50 hover:-translate-y-1',
+        'w-20 h-28 bg-card rounded-lg shadow-lg border border-border cursor-pointer relative font-headline select-none transition-all duration-200 hover:shadow-accent/50 hover:-translate-y-2',
         isSelected && 'shadow-accent/80 ring-2 ring-accent',
         className
       )}
