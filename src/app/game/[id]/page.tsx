@@ -1,13 +1,13 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import { generateBigTwoStrategy } from '@/ai/flows/generate-big-two-strategy';
 import { PlayerHand } from '@/components/game/player-hand';
 import { CardDisplay } from '@/components/game/card-display';
 import AppHeader from '@/components/layout/header';
 import { Card, Player, Message } from '@/lib/types';
-import { sortCards, dealCards, mockPlayers } from '@/lib/game-logic';
+import { sortCards, dealCards, mockPlayers, isValidPlay, findPossibleMoves } from '@/lib/game-logic';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
@@ -46,31 +46,37 @@ function OpponentDisplay({ player, position, isActive, isThinking }: { player: P
 }
 
 function PlayArea({ lastPlayedHand }: { lastPlayedHand: Card[] }) {
+  const sortedHand = useMemo(() => sortCards(lastPlayedHand), [lastPlayedHand]);
+  
   return (
     <div className="absolute inset-0 flex items-center justify-center">
-      <div className="relative flex justify-center items-center h-48 w-96 rounded-lg bg-black/20 border-2 border-dashed border-white/10">
+      <div className="relative flex justify-center items-center h-48 w-full rounded-lg">
         <AnimatePresence>
-          {lastPlayedHand.length > 0 ? (
+          {sortedHand.length > 0 ? (
             <motion.div
-              className="flex"
+              className="flex justify-center"
               initial={{ scale: 0.5, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.5, opacity: 0 }}
+              style={{ width: `${sortedHand.length * 3 + 2}rem` }}
             >
-              {lastPlayedHand.map((card, index) => (
-                <div key={card.id} style={{ transform: `translateX(-${index * 50}%)` }}>
+              {sortedHand.map((card, index) => (
+                <div key={card.id} className="absolute" style={{ left: `${index * 3}rem` }}>
                   <CardDisplay card={card} />
                 </div>
               ))}
             </motion.div>
           ) : (
-            <p className="text-muted-foreground">Play Area</p>
+            <div className="flex items-center justify-center h-48 w-96 rounded-lg bg-black/20 border-2 border-dashed border-white/10">
+              <p className="text-muted-foreground">Play Area</p>
+            </div>
           )}
         </AnimatePresence>
       </div>
     </div>
   );
 }
+
 
 function ChatPanel({ messages, onSendMessage }: { messages: Message[], onSendMessage: (text: string) => void }) {
   const [message, setMessage] = useState('');
@@ -127,28 +133,38 @@ export default function GamePage() {
   const [players, setPlayers] = useState<Player[]>(mockPlayers);
   const [currentPlayerIndex, setCurrentPlayerIndex] = useState(0);
   const [lastPlayedHand, setLastPlayedHand] = useState<Card[]>([]);
+  const [lastPlayerIndex, setLastPlayerIndex] = useState(-1);
   const [isAiThinking, setIsAiThinking] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
+  const [passes, setPasses] = useState(0);
 
   const isTutorial = searchParams.get('tutorial') === 'true';
   const isJoining = searchParams.get('joining') === 'true';
-
+  
+  const addMessage = useCallback((name: string, text: string, isAIMessage = false) => {
+    setMessages(prev => [...prev, { id: `${Date.now()}`, name, text, isAIMessage }]);
+  }, []);
+  
   useEffect(() => {
     const dealtHands = dealCards(4);
     setHands(dealtHands);
     
     let currentPlayers = mockPlayers;
     if (isJoining) {
-        // Logic to add the current user to an existing game
-        // This is simplified. In a real app, you'd fetch game state from a server.
         const playerExists = mockPlayers.find(p => p.isCurrentUser);
         if (!playerExists) {
-           // For simplicity, let's just use the mock players including the current user
+           // Simplified logic
         }
     }
-    
+
     setPlayers(currentPlayers.map((p, i) => ({ ...p, cardCount: dealtHands[i].length })));
-    setMessages([{ id: '1', name: 'System', text: `Game ${params.id} started. It's PlayerOne's turn.` }]);
+    
+    // Find who has 3 of diamonds to start
+    const startingPlayerIndex = dealtHands.findIndex(h => h.some(c => c.id === '3D'));
+    setCurrentPlayerIndex(startingPlayerIndex);
+    setLastPlayerIndex(startingPlayerIndex);
+
+    addMessage('System', `Game ${params.id} started. ${currentPlayers[startingPlayerIndex].name} starts with the 3 of Diamonds.`);
     
     if (isTutorial) {
       toast({
@@ -163,7 +179,7 @@ export default function GamePage() {
             duration: 5000,
         });
     }
-  }, [params.id, isTutorial, isJoining, toast]);
+  }, [params.id, isTutorial, isJoining, toast, addMessage]);
 
   const currentUserHand = useMemo(() => hands[0] || [], [hands]);
   const currentPlayer = useMemo(() => players[currentPlayerIndex], [players, currentPlayerIndex]);
@@ -176,13 +192,18 @@ export default function GamePage() {
     );
   };
 
-  const addMessage = (name: string, text: string, isAIMessage = false) => {
-    setMessages(prev => [...prev, { id: `${Date.now()}`, name, text, isAIMessage }]);
-  };
-
-  const nextTurn = () => {
+  const nextTurn = useCallback(() => {
     setCurrentPlayerIndex((prev) => (prev + 1) % players.length);
-  };
+  }, [players.length]);
+  
+  useEffect(() => {
+    if (passes >= players.length -1 && lastPlayerIndex !== -1) {
+        addMessage('System', `${players[lastPlayerIndex].name} won the round and starts a new one.`);
+        setCurrentPlayerIndex(lastPlayerIndex);
+        setLastPlayedHand([]);
+        setPasses(0);
+    }
+  }, [passes, players, lastPlayerIndex, addMessage]);
 
   useEffect(() => {
     if (currentPlayer?.isAi) {
@@ -192,29 +213,35 @@ export default function GamePage() {
 
         try {
           const aiHand = hands[currentPlayerIndex];
+          const possibleMoves = findPossibleMoves(aiHand, lastPlayedHand);
+          
           const { move, reasoning } = await generateBigTwoStrategy({
-            gameState: `Last play: ${lastPlayedHand.map(c => c.id).join(', ')}. Turn for ${currentPlayer.name}.`,
-            playerHand: aiHand.map(c => c.id)
+            gameState: `Last play by ${players[lastPlayerIndex]?.name || 'N/A'}: ${lastPlayedHand.map(c => c.id).join(', ')}. Turn for ${currentPlayer.name}.`,
+            playerHand: aiHand.map(c => c.id),
+            possibleMoves: possibleMoves.map(m => m.map(c => c.id))
           });
 
           addMessage(currentPlayer.name, reasoning, true);
 
           setTimeout(() => {
-            // Simplified AI logic: play the first card from its hand
-            const cardToPlay = aiHand.length > 0 ? [aiHand[0]] : [];
-            if (cardToPlay.length > 0) {
-              setLastPlayedHand(cardToPlay);
+            const moveCards = aiHand.filter(c => move.includes(c.id));
+
+            if (moveCards.length > 0 && isValidPlay(moveCards, lastPlayedHand)) {
+              setLastPlayedHand(moveCards);
               const newHands = [...hands];
-              newHands[currentPlayerIndex] = newHands[currentPlayerIndex].filter(c => c.id !== cardToPlay[0].id);
+              newHands[currentPlayerIndex] = newHands[currentPlayerIndex].filter(c => !move.includes(c.id));
               setHands(newHands);
 
               const newPlayers = [...players];
-              newPlayers[currentPlayerIndex].cardCount -= 1;
+              newPlayers[currentPlayerIndex].cardCount = newHands[currentPlayerIndex].length;
               setPlayers(newPlayers);
               
-              addMessage(currentPlayer.name, `Played ${cardToPlay.map(c => `${c.rank} of ${c.suit}`).join(', ')}.`);
+              addMessage(currentPlayer.name, `Played ${moveCards.map(c => `${c.rank}${c.suit.charAt(0)}`).join(' ')}.`);
+              setPasses(0);
+              setLastPlayerIndex(currentPlayerIndex);
             } else {
               addMessage(currentPlayer.name, `Passed.`);
+              setPasses(prev => prev + 1);
             }
 
             setIsAiThinking(false);
@@ -225,6 +252,7 @@ export default function GamePage() {
           console.error("AI Error:", error);
           toast({ variant: 'destructive', title: 'AI Error', description: 'The AI opponent encountered an error.' });
           addMessage(currentPlayer.name, `Passed due to an error.`);
+          setPasses(prev => prev + 1);
           setIsAiThinking(false);
           nextTurn();
         }
@@ -233,15 +261,15 @@ export default function GamePage() {
       const timeoutId = setTimeout(performAiMove, 2000);
       return () => clearTimeout(timeoutId);
     }
-  }, [currentPlayer, hands, currentPlayerIndex, players, lastPlayedHand, toast]);
+  }, [currentPlayer, hands, currentPlayerIndex, players, lastPlayedHand, toast, nextTurn, lastPlayerIndex, addMessage]);
 
 
   const handlePlay = () => {
-    if (selectedCards.length === 0) {
-      toast({ variant: 'destructive', title: 'Invalid Move', description: 'You must select cards to play.' });
+    if (!isValidPlay(selectedCards, lastPlayedHand)) {
+      toast({ variant: 'destructive', title: 'Invalid Move', description: 'This move is not valid.' });
       return;
     }
-    // Basic validation: must be higher than last play. For now, we just allow it.
+
     setLastPlayedHand(selectedCards);
     const newHand = currentUserHand.filter(card => !selectedCards.some(sc => sc.id === card.id));
     const newHands = [...hands];
@@ -252,14 +280,22 @@ export default function GamePage() {
     newPlayers[0].cardCount = newHand.length;
     setPlayers(newPlayers);
 
-    addMessage('PlayerOne', `Played ${selectedCards.map(c => `${c.rank} of ${c.suit}`).join(', ')}.`);
+    addMessage('PlayerOne', `Played ${selectedCards.map(c => `${c.rank}${c.suit.charAt(0)}`).join(' ')}.`);
     setSelectedCards([]);
+    setPasses(0);
+    setLastPlayerIndex(currentPlayerIndex);
+ax
     nextTurn();
   };
 
   const handlePass = () => {
+    if (lastPlayedHand.length === 0) {
+        toast({ variant: 'destructive', title: 'Invalid Move', description: 'You must start the round.' });
+        return;
+    }
     addMessage('PlayerOne', 'Passed.');
     setSelectedCards([]);
+    setPasses(prev => prev + 1);
     nextTurn();
   };
 

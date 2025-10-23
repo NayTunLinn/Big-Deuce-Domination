@@ -4,7 +4,7 @@ export type Rank = '3' | '4' | '5' | '6' | '7' | '8' | '9' | '10' | 'J' | 'Q' | 
 export interface Card {
   suit: Suit;
   rank: Rank;
-  id: string; // e.g., 'S2', 'H10'
+  id: string; // e.g., '2S', '10H'
 }
 
 export interface Player {
@@ -30,4 +30,12 @@ export interface Message {
   name: string;
   text: string;
   isAIMessage?: boolean;
+}
+
+export type HandType = 'single' | 'pair' | 'triple' | 'straight' | 'flush' | 'fullHouse' | 'fourOfAKind' | 'straightFlush';
+
+export interface HandValue {
+    type: HandType;
+    value: number; // A numeric value for comparison
+    cards: Card[];
 }

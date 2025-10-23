@@ -11,13 +11,14 @@ import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
 const GenerateBigTwoStrategyInputSchema = z.object({
-  gameState: z.string().describe('The current state of the Big Two game.'),
+  gameState: z.string().describe('The current state of the Big Two game, including the last hand played.'),
   playerHand: z.array(z.string()).describe('The cards in the AI player hand.'),
+  possibleMoves: z.array(z.array(z.string())).describe('A list of valid moves the AI can make with its current hand.'),
 });
 export type GenerateBigTwoStrategyInput = z.infer<typeof GenerateBigTwoStrategyInputSchema>;
 
 const GenerateBigTwoStrategyOutputSchema = z.object({
-  move: z.array(z.string()).describe('The AI player move, represented as an array of card strings.'),
+  move: z.array(z.string()).describe('The AI player move, represented as an array of card strings. This must be one of the provided possible moves.'),
   reasoning: z.string().describe('The AI reasoning for the selected move.'),
 });
 export type GenerateBigTwoStrategyOutput = z.infer<typeof GenerateBigTwoStrategyOutputSchema>;
@@ -30,18 +31,25 @@ const prompt = ai.definePrompt({
   name: 'generateBigTwoStrategyPrompt',
   input: {schema: GenerateBigTwoStrategyInputSchema},
   output: {schema: GenerateBigTwoStrategyOutputSchema},
-  prompt: `You are a Big Two AI expert. Analyze the current game state and your hand to determine the best move.
+  prompt: `You are a Big Two AI expert. Analyze the current game state and your hand to determine the best move from the list of valid options.
 
 Game State: {{{gameState}}}
 Your Hand: {{#each playerHand}}{{{this}}} {{/each}}
 
-Consider the following factors:
-*   What are the possible combinations you can play from your hand?
-*   What combinations have already been played by other players?
-*   Are you trying to win the game, or trying to set up a future play?
+Here are the valid moves you can make:
+{{#each possibleMoves}}
+- [{{#each this}}{{{this}}}{{#unless @last}}, {{/unless}}{{/each}}]
+{{/each}}
 
-Respond with a JSON object containing the move you would like to play as an array of card strings, and your reasoning for the move in the "reasoning" field.
-`, // Ensure the prompt asks for JSON format
+If there are no possible moves, you must pass by returning an empty array for the "move". Otherwise, select the best move from the provided list.
+
+Your goal is to get rid of your cards as quickly as possible. Consider the following:
+*   De-prioritize breaking up stronger combinations (like full houses or straights) to play a weaker hand.
+*   Prioritize getting rid of high cards or combinations that are unlikely to be beaten.
+*   If you can win the round and lead the next trick, consider what you will play next.
+
+Respond with a JSON object containing your chosen move (which MUST be one of the moves from the "possibleMoves" list) and your reasoning.
+`,
 });
 
 const generateBigTwoStrategyFlow = ai.defineFlow(
@@ -51,6 +59,14 @@ const generateBigTwoStrategyFlow = ai.defineFlow(
     outputSchema: GenerateBigTwoStrategyOutputSchema,
   },
   async input => {
+    // If no possible moves, the AI must pass.
+    if (!input.possibleMoves || input.possibleMoves.length === 0) {
+      return {
+        move: [],
+        reasoning: 'No valid moves available, so I must pass.',
+      };
+    }
+
     const {output} = await prompt(input);
     return output!;
   }
