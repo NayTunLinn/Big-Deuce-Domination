@@ -67,8 +67,8 @@ function PlayArea({ lastPlayedHand }: { lastPlayedHand: Card[] }) {
               ))}
             </motion.div>
           ) : (
-            <div className="flex items-center justify-center h-48 w-96 rounded-lg bg-black/20 border-2 border-dashed border-white/10">
-              <p className="text-muted-foreground">Play Area</p>
+            <div className="flex items-center justify-center h-32 w-64 rounded-lg bg-black/10 border border-dashed border-white/10">
+              <p className="text-muted-foreground text-sm">Play Area</p>
             </div>
           )}
         </AnimatePresence>
@@ -284,7 +284,7 @@ export default function GamePage() {
     setSelectedCards([]);
     setPasses(0);
     setLastPlayerIndex(currentPlayerIndex);
-ax
+
     nextTurn();
   };
 
@@ -328,3 +328,4 @@ ax
     </div>
   );
 }
+
