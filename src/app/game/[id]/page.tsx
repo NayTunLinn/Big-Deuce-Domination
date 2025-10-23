@@ -312,20 +312,19 @@ export default function GamePage() {
         )}
         <PlayArea lastPlayedHand={lastPlayedHand} />
 
-        <div className="absolute bottom-0 left-0 right-0 p-4 flex flex-col items-center">
-          <div className="mb-4 flex space-x-4">
-            <Button onClick={handlePlay} size="lg" className="bg-accent hover:bg-accent/90 text-accent-foreground font-bold text-lg w-32 h-12" disabled={currentPlayerIndex !== 0}>
-              <Crown className="mr-2 h-5 w-5" /> Play
-            </Button>
-            <Button onClick={handlePass} size="lg" variant="destructive" className="font-bold text-lg w-32 h-12" disabled={currentPlayerIndex !== 0}>
-              <XCircle className="mr-2 h-5 w-5" /> Pass
-            </Button>
-          </div>
+        <div className="absolute bottom-0 left-0 right-0 p-4 flex items-end justify-center space-x-4">
+          <Button onClick={handlePass} size="lg" variant="destructive" className="font-bold text-lg w-32 h-12" disabled={currentPlayerIndex !== 0}>
+            <XCircle className="mr-2 h-5 w-5" /> Pass
+          </Button>
+
           <PlayerHand hand={currentUserHand} selectedCards={selectedCards} onCardSelect={handleCardSelect} />
+
+          <Button onClick={handlePlay} size="lg" className="bg-accent hover:bg-accent/90 text-accent-foreground font-bold text-lg w-32 h-12" disabled={currentPlayerIndex !== 0}>
+            <Crown className="mr-2 h-5 w-5" /> Play
+          </Button>
         </div>
       </main>
       <ChatPanel messages={messages} onSendMessage={(text) => addMessage('PlayerOne', text)} />
     </div>
   );
 }
-
