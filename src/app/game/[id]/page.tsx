@@ -47,6 +47,9 @@ function OpponentDisplay({ player, position, isActive, isThinking }: { player: P
 
 function PlayArea({ lastPlayedHand }: { lastPlayedHand: Card[] }) {
   const sortedHand = useMemo(() => sortCards(lastPlayedHand), [lastPlayedHand]);
+  const cardWidthRem = 5;
+  const overlapRem = 3;
+  const handWidth = sortedHand.length > 0 ? (sortedHand.length - 1) * overlapRem + cardWidthRem : 0;
   
   return (
     <div className="absolute inset-0 flex items-center justify-center">
@@ -58,10 +61,10 @@ function PlayArea({ lastPlayedHand }: { lastPlayedHand: Card[] }) {
               initial={{ scale: 0.5, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.5, opacity: 0 }}
-              style={{ width: `${sortedHand.length * 3 + 2}rem` }}
+              style={{ width: `${handWidth}rem` }}
             >
               {sortedHand.map((card, index) => (
-                <div key={card.id} className="absolute" style={{ left: `${index * 3}rem` }}>
+                <div key={card.id} className="absolute" style={{ left: `${index * overlapRem}rem` }}>
                   <CardDisplay card={card} />
                 </div>
               ))}
@@ -305,23 +308,29 @@ export default function GamePage() {
       <main className="flex-1 relative overflow-hidden">
         {players.length === 4 && (
           <>
-            <OpponentDisplay player={players[1]} position="left-10 top-1/2 -translate-y-1/2" isActive={currentPlayerIndex === 1} isThinking={currentPlayerIndex === 1 && isAiThinking} />
-            <OpponentDisplay player={players[2]} position="top-10 left-1/2 -translate-x-1/2" isActive={currentPlayerIndex === 2} isThinking={currentPlayerIndex === 2 && isAiThinking} />
-            <OpponentDisplay player={players[3]} position="right-10 top-1/2 -translate-y-1/2" isActive={currentPlayerIndex === 3} isThinking={currentPlayerIndex === 3 && isAiThinking} />
+            <OpponentDisplay player={players[1]} position="left-4 lg:left-10 top-1/2 -translate-y-1/2" isActive={currentPlayerIndex === 1} isThinking={currentPlayerIndex === 1 && isAiThinking} />
+            <OpponentDisplay player={players[2]} position="top-4 lg:top-10 left-1/2 -translate-x-1/2" isActive={currentPlayerIndex === 2} isThinking={currentPlayerIndex === 2 && isAiThinking} />
+            <OpponentDisplay player={players[3]} position="right-4 lg:right-10 top-1/2 -translate-y-1/2" isActive={currentPlayerIndex === 3} isThinking={currentPlayerIndex === 3 && isAiThinking} />
           </>
         )}
         <PlayArea lastPlayedHand={lastPlayedHand} />
 
-        <div className="absolute bottom-0 left-0 right-0 p-4 flex items-end justify-center space-x-4">
-          <Button onClick={handlePass} size="lg" variant="destructive" className="font-bold text-lg w-32 h-12" disabled={currentPlayerIndex !== 0}>
-            <XCircle className="mr-2 h-5 w-5" /> Pass
-          </Button>
+        <div className="absolute bottom-0 left-0 right-0 p-4 flex items-end justify-center">
+            <div className="flex-1 flex justify-center">
+                <Button onClick={handlePass} size="lg" variant="destructive" className="font-bold text-lg w-32 h-12" disabled={currentPlayerIndex !== 0}>
+                    <XCircle className="mr-2 h-5 w-5" /> Pass
+                </Button>
+            </div>
+            
+            <div className="px-4">
+                <PlayerHand hand={currentUserHand} selectedCards={selectedCards} onCardSelect={handleCardSelect} />
+            </div>
 
-          <PlayerHand hand={currentUserHand} selectedCards={selectedCards} onCardSelect={handleCardSelect} />
-
-          <Button onClick={handlePlay} size="lg" className="bg-accent hover:bg-accent/90 text-accent-foreground font-bold text-lg w-32 h-12" disabled={currentPlayerIndex !== 0}>
-            <Crown className="mr-2 h-5 w-5" /> Play
-          </Button>
+            <div className="flex-1 flex justify-center">
+                <Button onClick={handlePlay} size="lg" className="bg-accent hover:bg-accent/90 text-accent-foreground font-bold text-lg w-32 h-12" disabled={currentPlayerIndex !== 0}>
+                    <Crown className="mr-2 h-5 w-5" /> Play
+                </Button>
+            </div>
         </div>
       </main>
       <ChatPanel messages={messages} onSendMessage={(text) => addMessage('PlayerOne', text)} />

@@ -11,9 +11,13 @@ interface PlayerHandProps {
 }
 
 export function PlayerHand({ hand, selectedCards, onCardSelect }: PlayerHandProps) {
+  const cardWidthRem = 5; // Corresponds to w-20
+  const overlapRem = 2; // Adjust this value to control the overlap
+  const handWidth = hand.length > 0 ? (hand.length - 1) * overlapRem + cardWidthRem : 0;
+
   return (
     <div className="flex justify-center items-end h-40">
-      <div className="relative flex justify-center" style={{ width: `${hand.length * 2.5 + 3}rem` }}>
+      <div className="relative flex justify-center" style={{ width: `${handWidth}rem` }}>
         {hand.map((card, index) => {
           const isSelected = selectedCards.some(sc => sc.id === card.id);
           return (
@@ -21,7 +25,7 @@ export function PlayerHand({ hand, selectedCards, onCardSelect }: PlayerHandProp
               key={card.id}
               className="absolute"
               style={{
-                left: `${index * 2.5}rem`,
+                left: `${index * overlapRem}rem`,
                 zIndex: index,
               }}
               initial={{ opacity: 0, y: 50 }}
@@ -31,7 +35,7 @@ export function PlayerHand({ hand, selectedCards, onCardSelect }: PlayerHandProp
               <CardDisplay
                 card={card}
                 isSelected={isSelected}
-                onCardClick={onCardSelect}
+                onCardSelect={onCardSelect}
               />
             </motion.div>
           );
