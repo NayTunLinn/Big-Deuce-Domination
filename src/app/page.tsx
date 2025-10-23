@@ -36,7 +36,7 @@ export default function AuthPage() {
           data-ai-hint={bgImage.imageHint}
         />
       )}
-      <div className="absolute top-8 text-center">
+      <div className="text-center mb-8">
         <h1 className="text-5xl font-headline font-bold text-white drop-shadow-lg">
           Big Deuce Domination
         </h1>
